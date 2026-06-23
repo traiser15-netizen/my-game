@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Игра: Лови и Уклоняйся</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #222;
+            touch-action: none;
+            font-family: sans-serif;
+        }
+
+        #menu {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="menu">
+        <h1>Выбери героя</h1>
+        <input type="file" id="heroInput" accept="image/*">
+        <button onclick="startGame()">ИГРАТЬ!</button>
+    </div>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <script>
+        // --- НАСТРОЙКИ ---
+        // Впиши сюда названия своих файлов
+        const goodImages = ['стоник.png', 'баксы.png', 'рубли.png'];
+        const badImages = ['повестка.png', 'мент.png'];
+        // -----------------
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let gameActive = false, playerX = 0, score = 0;
+        let playerImg = new Image(), fallingItems = [];
+
+        function startGame() {
+            // Загружаем картинки
+            playerImg.src = 'hero.png'; // Твой персонаж должен называться hero.png
+
+            document.getElementById('menu').style.display = 'none';
+            canvas.style.display = 'block';
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gameActive = true;
+            gameLoop();
+        }
+
+        window.addEventListener('touchmove', (e) => playerX = e.touches[0].clientX);
+        window.addEventListener('mousemove', (e) => playerX = e.clientX);
+
+        function gameLoop() {
+            if (!gameActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Рисуем игрока
+            ctx.drawImage(playerImg, playerX - 30, canvas.height - 100, 60, 60);
+
+            // Спавн предметов
+            if (Math.random() < 0.03) {
+                let isGood = Math.random() > 0.5;
+                let list = isGood ? goodImages : badImages;
+                let src = list[Math.floor(Math.random() * list.length)];
+                fallingItems.push({ x: Math.random() * canvas.width, y: -50, src: src, good: isGood });
+            }
+
+            // Движение и проверка
+            fallingItems.forEach((item, i) => {
+                item.y += 5;
+                let img = new Image();
+                img.src = item.src;
+                ctx.drawImage(img, item.x, item.y, 50, 50);
+
+                // Столкновение
+                if (item.y > canvas.height - 100 && Math.abs(item.x - (playerX - 30)) < 40) {
+                    if (item.good) {
+                        score++;
+                        fallingItems.splice(i, 1);
+                    } else {
+                        gameActive = false;
+                        alert("Game Over! Твой счет: " + score);
+                        location.reload();
+                    }
+                }
+                if (item.y > canvas.height) fallingItems.splice(i, 1);
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+
+</html>
